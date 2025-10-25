@@ -1,6 +1,8 @@
 import openpyxl
 import MyRequests
 import os.path
+
+
 def creatSheetFromJson(aPortfolioJson:dict, aAbsolutePath):
     for coin in aPortfolioJson['data']['manualSummary'][0]['list']:
         print(coin['symbol'])
