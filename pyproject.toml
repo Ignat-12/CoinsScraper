@@ -1,0 +1,16 @@
+[tool.ruff]
+line-length = 120
+target-version = "py314"
+
+[tool.ruff.lint]
+# Linter settings
+select = ["E", "F", "I"] # Enable Flake8-style errors (E), Pyflakes errors (F), and isort rules (I)
+ignore = [] # Ignore specific rules, e.g., E501 for line too long
+fixable = ["ALL"] # Allow Ruff to fix all fixable rules
+unfixable = [] # Rules that should never be auto-fixed
+
+[tool.ruff.format]
+# Formatter settings
+quote-style = "double" # Use double quotes for strings
+indent-style = "space" # Use spaces for indentation
+skip-magic-trailing-comma = false # Whether to skip adding a trailing comma for single-line collections
