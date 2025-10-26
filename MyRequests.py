@@ -1,11 +1,12 @@
-import requests
 import json
 import re
 from os import getenv
-import lxml.html
-from lxml import etree
+
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
+from lxml import etree
+from requests import request
+
 
 load_dotenv()
 COOKIES = getenv("CMC_COOKIES")
@@ -21,7 +22,7 @@ def GetListOfPortfolios():
         'Content-Type': 'application/json'
     }
 
-    response = json.loads(requests.request("POST", url, headers=headers, data=payload).text)
+    response = json.loads(request("POST", url, headers=headers, data=payload).text)
 
     portfolios = []
     for portfolio in response['data'][1:]:
@@ -44,7 +45,7 @@ def GetPortfolio(aPortfolioId):
         'Cookie': COOKIES,
         'Content-Type': 'application/json'
     }
-    portfolio = json.loads(requests.request("POST", url, headers=headers, data=payload).text)
+    portfolio = json.loads(request("POST", url, headers=headers, data=payload).text)
     portfolio['portfolioId'] = aPortfolioId
     return portfolio
 
@@ -54,10 +55,10 @@ def getPropertyByXPath(aUrl, aInnerText):
     payload = {}
     headers = {}
 
-    response = requests.request("GET", aUrl, headers=headers, data=payload)
+    response = request("GET", aUrl, headers=headers, data=payload)
     soup = BeautifulSoup(response.content, "html.parser")
     # site = lxml.html.fromstring(response.text)
-    dom_site = etree.HTML(str(soup))
+    # dom_site = etree.HTML(str(soup))
     # Find aInnerText in html documen and his third parent tag, and at the end get all inner text separated ';'
     tag_text = soup.find(string=aInnerText).parent.parent.parent.get_text(";")
     start_index_in_text = tag_text.find("$")
@@ -89,14 +90,14 @@ def getPortfoliosTransactions(aPortfolioId,aCryptocurrencyId):
         'Cookie': COOKIES,
         'Content-Type': 'application/json'
     }
-    return json.loads(requests.request("POST", url, headers=headers, data=payload).text)
+    return json.loads(request("POST", url, headers=headers, data=payload).text)
 
 def getPropertyByXPath_2(aUrl, aInnerText):
 
     payload = {}
     headers = {}
 
-    response = requests.request("GET", aUrl, headers=headers, data=payload)
+    response = request("GET", aUrl, headers=headers, data=payload)
     soup = BeautifulSoup(response.content, "html.parser")
     # site = lxml.html.fromstring(response.text)
     dom_site = etree.HTML(str(soup))

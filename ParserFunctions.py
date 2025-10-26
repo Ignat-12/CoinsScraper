@@ -1,12 +1,14 @@
+from os import path
+
 import openpyxl
+
 import MyRequests
-import os.path
 
 
 def creatSheetFromJson(aPortfolioJson:dict, aAbsolutePath):
     for coin in aPortfolioJson['data']['manualSummary'][0]['list']:
         print(coin['symbol'])
-    if(os.path.isfile(aAbsolutePath)):
+    if(path.isfile(aAbsolutePath)):
         coins_wb = openpyxl.load_workbook(aAbsolutePath)
     else:
         coins_wb = openpyxl.Workbook()
@@ -31,8 +33,8 @@ def addCoinPropertiesToShets(aAbsolutePath):
     inner_text_ath = 'All-time high'
     inner_text_atl = 'All-time low'
     inner_text_rank = 'rank'
-    xpath_ath = '//*[@id="__next"]/div[2]/div/div[2]/div/div/div[1]/div[2]/section/div/div[5]/div[2]/div/div[3]/div/div[2]/span/text()'
-    xpath_atl = '//*[@id="__next"]/div[2]/div/div[2]/div/div/div[1]/div[2]/section/div/div[5]/div[2]/div/div[4]/div/div[2]/span/text()'
+    # xpath_ath = '//*[@id="__next"]/div[2]/div/div[2]/div/div/div[1]/div[2]/section/div/div[5]/div[2]/div/div[3]/div/div[2]/span/text()'
+    # xpath_atl = '//*[@id="__next"]/div[2]/div/div[2]/div/div/div[1]/div[2]/section/div/div[5]/div[2]/div/div[4]/div/div[2]/span/text()'
     xpath_rank = '//*[@id="section-coin-stats"]/div/dl/div[1]/div[2]/div/span/text()[2]'
     coins_wb = openpyxl.load_workbook(aAbsolutePath)
     for portfolios in list(coins_wb)[1:len(coins_wb.worksheets)]:
@@ -54,7 +56,7 @@ def addCoinPropertiesToShets(aAbsolutePath):
     coins_wb.close()
 
 def clearWorkbook(aAbsolutePath):
-    if os.path.isfile(aAbsolutePath):
+    if path.isfile(aAbsolutePath):
         wb = openpyxl.load_workbook(aAbsolutePath)
         for ws in wb.worksheets:
             wb.remove_sheet(ws)
