@@ -14,3 +14,6 @@ unfixable = [] # Rules that should never be auto-fixed
 quote-style = "double" # Use double quotes for strings
 indent-style = "space" # Use spaces for indentation
 skip-magic-trailing-comma = false # Whether to skip adding a trailing comma for single-line collections
+
+[tool.black]
+line-length = 120
