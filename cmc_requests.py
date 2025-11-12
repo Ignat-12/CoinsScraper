@@ -68,3 +68,15 @@ class CmcRequestManager:
         )
 
         return self.session.post(url, payload).json()
+
+
+class CmcResponseParser:
+    def pars_list_of_portfolios(self, json_response: dict)->list[str]:
+        portfolios = [portfolio["portfolioSourceId"] for portfolio in json_response["data"][1:]]
+        print(portfolios)
+        return portfolios
+
+    def pars_portfolio_assets(self, json_response: dict)->dict:
+        keys_to_copy = ["portfolioId", "portfolioName", "ownWallet", "list"]
+        portfolio = {key: value for key, value in json_response["data"]["manualSummary"][0].items() if key in keys_to_copy}
+        return portfolio
