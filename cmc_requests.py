@@ -71,12 +71,20 @@ class CmcRequestManager:
 
 
 class CmcResponseParser:
+    @staticmethod
     def pars_list_of_portfolios(self, json_response: dict)->list[str]:
         portfolios = [portfolio["portfolioSourceId"] for portfolio in json_response["data"][1:]]
         print(portfolios)
         return portfolios
 
+    @staticmethod
     def pars_portfolio_assets(self, json_response: dict)->dict:
         keys_to_copy = ["portfolioId", "portfolioName", "ownWallet", "list"]
         portfolio = {key: value for key, value in json_response["data"]["manualSummary"][0].items() if key in keys_to_copy}
         return portfolio
+
+    @staticmethod
+    def pars_asset_transactions(self, transactions_json: dict)->list[dict]:
+        list_of_transaction = transactions_json["data"]["list"]
+        return list_of_transaction
+
