@@ -88,3 +88,37 @@ class CmcResponseParser:
         list_of_transaction = transactions_json["data"]["list"]
         return list_of_transaction
 
+
+def avg_buy_price_from_transactions(transactions: dict[dict])->float:
+    avg_buy_price = 0
+    coins = 0
+    value = 0
+    for transaction in reversed(transactions):
+        if transaction["transactionType"] == "buy":
+            coins = coins + transaction["amount"]
+            value = value + transaction["amount"] * transaction["price"]
+            avg_buy_price = value / coins
+        elif transaction["transactionType"] == "sell":
+            coins = coins - transaction["amount"]
+            value = avg_buy_price * coins
+    return avg_buy_price
+
+
+def fixed_profit_from_transactions(transactions: list[dict])->float:
+    avg_buy_price = 0
+    coins = 0
+    value = 0
+    fixed_profit = 0
+    for transaction in reversed(transactions):
+        if transaction["transactionType"] == "buy":
+            coins = coins + transaction["amount"]
+            value = value + transaction["amount"] * transaction["price"]
+            avg_buy_price = value / coins
+        elif transaction["transactionType"] == "sell":
+            coins = coins - transaction["amount"]
+            value = avg_buy_price * coins
+            fixed_profit = fixed_profit + (
+                transaction["amount"] * transaction["price"] - transaction["amount"] * avg_buy_price
+            )
+    return fixed_profit
+
