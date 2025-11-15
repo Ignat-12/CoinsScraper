@@ -1,8 +1,9 @@
 import json
 from abc import ABC, abstractmethod
-from os import getenv
+from os import getenv, path
 
 from dotenv import load_dotenv
+from openpyxl import Workbook,load_workbook
 from requests import Session
 
 load_dotenv()
@@ -72,19 +73,19 @@ class CmcRequestManager:
 
 class CmcResponseParser:
     @staticmethod
-    def pars_list_of_portfolios(self, json_response: dict)->list[str]:
+    def pars_list_of_portfolios(json_response: dict)->list[str]:
         portfolios = [portfolio["portfolioSourceId"] for portfolio in json_response["data"][1:]]
         print(portfolios)
         return portfolios
 
     @staticmethod
-    def pars_portfolio_assets(self, json_response: dict)->dict:
+    def pars_portfolio_assets(json_response: dict)->dict:
         keys_to_copy = ["portfolioId", "portfolioName", "ownWallet", "list"]
         portfolio = {key: value for key, value in json_response["data"]["manualSummary"][0].items() if key in keys_to_copy}
         return portfolio
 
     @staticmethod
-    def pars_asset_transactions(self, transactions_json: dict)->list[dict]:
+    def pars_asset_transactions(transactions_json: dict)->list[dict]:
         list_of_transaction = transactions_json["data"]["list"]
         return list_of_transaction
 
@@ -122,3 +123,24 @@ def fixed_profit_from_transactions(transactions: list[dict])->float:
             )
     return fixed_profit
 
+
+class PortfolioStorage(ABC):
+    @abstractmethod
+    def save(self, portfolio: dict):
+        pass
+
+
+class ExcelPortfolioStorage(PortfolioStorage):
+    def __init__(self, file_name: str):
+        self.file_name = file_name
+        self.portfolio_wb = Workbook()
+
+    def save(self, portfolios: list[dict]):
+        for portfolio in portfolios:
+            portfolio_name = portfolio["portfolioName"]
+            self.portfolio_wb.create_sheet(portfolio_name)
+            table_header = list(portfolio["list"][0].keys())
+            self.portfolio_wb[portfolio_name].append(table_header)
+            for asset in portfolio["list"]:
+                self.portfolio_wb[portfolio_name].append(list(asset.values()))
+        self.portfolio_wb.save(self.file_name)
