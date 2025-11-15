@@ -86,8 +86,8 @@ class CmcResponseParser:
 
     @staticmethod
     def pars_asset_transactions(transactions_json: dict)->list[dict]:
-        list_of_transaction = transactions_json["data"]["list"]
-        return list_of_transaction
+        list_of_transactions = transactions_json["data"]["list"]
+        return list_of_transactions
 
 
 def avg_buy_price_from_transactions(transactions: dict[dict])->float:
