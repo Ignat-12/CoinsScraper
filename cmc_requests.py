@@ -83,7 +83,13 @@ class CmcResponseParser:
     @staticmethod
     def pars_portfolio_assets(json_response: dict)->Portfolio:
         portfolio_json = json_response["data"]["manualSummary"][0]
-        assets = [Asset(**asset) for asset in portfolio_json["list"]]
+
+        assets = []
+        for asset in portfolio_json["list"]:
+            # delete buyAvgPrice because CMC don`t use sell transaction on calculation
+            del asset["buyAvgPrice"]
+            assets.append(Asset(**asset))
+
         portfolio = Portfolio(
             portfolioId=portfolio_json["portfolioId"],
             portfolioName=portfolio_json["portfolioName"],

@@ -37,6 +37,7 @@ class Asset:
         buyAvgPrice: float = None,
         fixedProfit: float = None,
         transactions: list[Transaction] = None,
+        **kwargs,
     ):
         self.cryptocurrencyId = cryptocurrencyId
         self.amount = amount
