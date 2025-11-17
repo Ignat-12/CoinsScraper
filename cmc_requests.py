@@ -6,6 +6,8 @@ from dotenv import load_dotenv
 from openpyxl import Workbook,load_workbook
 from requests import Session
 
+from models import Transaction, Asset, Portfolio
+
 load_dotenv()
 
 class CmcRequest(ABC):
@@ -79,14 +81,20 @@ class CmcResponseParser:
         return portfolios
 
     @staticmethod
-    def pars_portfolio_assets(json_response: dict)->dict:
-        keys_to_copy = ["portfolioId", "portfolioName", "ownWallet", "list"]
-        portfolio = {key: value for key, value in json_response["data"]["manualSummary"][0].items() if key in keys_to_copy}
+    def pars_portfolio_assets(json_response: dict)->Portfolio:
+        portfolio_json = json_response["data"]["manualSummary"][0]
+        assets = [Asset(**asset) for asset in portfolio_json["list"]]
+        portfolio = Portfolio(
+            portfolioId=portfolio_json["portfolioId"],
+            portfolioName=portfolio_json["portfolioName"],
+            ownWallet=portfolio_json["ownWallet"],
+            assets=assets
+        )
         return portfolio
 
     @staticmethod
-    def pars_asset_transactions(transactions_json: dict)->list[dict]:
-        list_of_transactions = transactions_json["data"]["list"]
+    def pars_asset_transactions(transactions_json: dict)->list[Transaction]:
+        list_of_transactions = [Transaction(**transaction) for transaction in transactions_json["data"]["list"]]
         return list_of_transactions
 
 

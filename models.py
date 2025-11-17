@@ -7,6 +7,7 @@ class Transaction:
         amount,
         price,
         inputPrice,
+        **kwargs,
     ):
         self.transactionType = transactionType
         self.amount = amount
@@ -34,7 +35,7 @@ class Asset:
         totalFee,
         buyAvgPrice,
         totalBuySpent,
-        fixedProfit,
+        fixedProfit: float = None,
         transactions: list[Transaction] = None,
     ):
         self.cryptocurrencyId = cryptocurrencyId
@@ -57,8 +58,8 @@ class Asset:
         self.fixedProfit = fixedProfit
         self.transactions = transactions or []
 
-    def append_transaction(self, transaction: Transaction):
-        self.transactions.append(transaction)
+    def set_transactions(self, transactions: list[Transaction]):
+        self.transactions = transactions
 
 
 class Portfolio:
