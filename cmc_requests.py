@@ -4,6 +4,7 @@ from os import getenv, path
 
 from dotenv import load_dotenv
 from openpyxl import Workbook,load_workbook
+from pandas import ExcelWriter, DataFrame
 from requests import Session
 
 from models import Transaction, Asset, Portfolio
@@ -140,7 +141,7 @@ def fixed_profit_from_transactions(transactions: list[dict])->float:
 
 class PortfolioStorage(ABC):
     @abstractmethod
-    def save(self, portfolio: dict):
+    def save(self, portfolio: list[Portfolio]):
         pass
 
 
@@ -149,12 +150,31 @@ class ExcelPortfolioStorage(PortfolioStorage):
         self.file_name = file_name
         self.portfolio_wb = Workbook()
 
-    def save(self, portfolios: list[dict]):
-        for portfolio in portfolios:
-            portfolio_name = portfolio["portfolioName"]
-            self.portfolio_wb.create_sheet(portfolio_name)
-            table_header = list(portfolio["list"][0].keys())
-            self.portfolio_wb[portfolio_name].append(table_header)
-            for asset in portfolio["list"]:
-                self.portfolio_wb[portfolio_name].append(list(asset.values()))
-        self.portfolio_wb.save(self.file_name)
+    def save(self, portfolios: list[Portfolio]):
+        with ExcelWriter(self.file_name, engine="openpyxl", mode="w") as writer:
+            for portfolio in portfolios:
+                rows = []
+                for asset in portfolio.assets:
+                    rows.append({
+                        "Portfolio Name": portfolio.portfolioName,
+                        "Cryptocurrency ID": asset.cryptocurrencyId,
+                        "Amount": asset.amount,
+                        "Holdings Value": asset.cryptoHoldings,
+                        "PL %": asset.plPercentValue,
+                        "PL Value": asset.plValue,
+                        "Current Price": asset.currentPrice,
+                        "Yesterday Change Percent": asset.yesterdayChangePercent,
+                        "One Hour Change Percent": asset.oneHourChangePercent,
+                        "Seven Days Change Percent": asset.sevenDaysChangePercent,
+                        "Holdings Percent": asset.holdingsPercent,
+                        "Asset Name": asset.name,
+                        "Symbol": asset.symbol,
+                        "Slag": asset.slug,
+                        "Total Fee": asset.totalFee,
+                        "Total Buy Spent": asset.totalBuySpent,
+                        "Buy Avg Price": asset.buyAvgPrice,
+                        "Fixed Profit": asset.fixedProfit,
+                    })
+                df = DataFrame(rows)
+                df.to_excel(writer, sheet_name=portfolio.portfolioName[:30], index=False)
+
