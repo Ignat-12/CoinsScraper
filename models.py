@@ -33,8 +33,8 @@ class Asset:
         slug,
         lastUpdated,
         totalFee,
-        buyAvgPrice,
         totalBuySpent,
+        buyAvgPrice: float = None,
         fixedProfit: float = None,
         transactions: list[Transaction] = None,
     ):
@@ -53,13 +53,67 @@ class Asset:
         self.slug = slug
         self.lastUpdated = lastUpdated
         self.totalFee = totalFee
-        self.buyAvgPrice = buyAvgPrice
         self.totalBuySpent = totalBuySpent
-        self.fixedProfit = fixedProfit
+        self._buyAvgPrice = buyAvgPrice
+        self._fixedProfit = fixedProfit
         self.transactions = transactions or []
 
     def set_transactions(self, transactions: list[Transaction]):
         self.transactions = transactions
+
+    @property
+    def buyAvgPrice(self) -> float | None:
+        if self._buyAvgPrice is not None:
+            return self._buyAvgPrice
+
+        if not self.transactions:
+            return None
+
+        self._buyAvgPrice = self._calc_avg_buy_price()
+        return self._buyAvgPrice
+
+    def _calc_avg_buy_price(self)->float:
+        avg_buy_price = 0
+        coins = 0
+        value = 0
+        for transaction in reversed(self.transactions):
+            if transaction.transactionType == "buy":
+                coins = coins + transaction.amount
+                value = value + transaction.amount * transaction.price
+                avg_buy_price = value / coins
+            elif transaction.transactionType == "sell":
+                coins = coins - transaction.amount
+                value = avg_buy_price * coins
+        return avg_buy_price
+
+    @property
+    def fixedProfit(self)->float | None:
+        if self._fixedProfit is not None:
+            return self._fixedProfit
+
+        if not self.transactions:
+            return None
+
+        self._fixedProfit = self._calc_fixed_profit()
+        return self._fixedProfit
+
+    def _calc_fixed_profit(self)->float:
+        avg_buy_price = 0
+        coins = 0
+        value = 0
+        fixed_profit = 0
+        for transaction in reversed(self.transactions):
+            if transaction.transactionType == "buy":
+                coins = coins + transaction.amount
+                value = value + transaction.amount * transaction.price
+                avg_buy_price = value / coins
+            elif transaction.transactionType == "sell":
+                coins = coins - transaction.amount
+                value = avg_buy_price * coins
+                fixed_profit = fixed_profit + (
+                        transaction.amount * transaction.price - transaction.amount * avg_buy_price
+                )
+        return fixed_profit
 
 
 class Portfolio:
