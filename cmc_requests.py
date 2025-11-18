@@ -92,7 +92,7 @@ class CmcResponseParser:
             assets.append(Asset(**asset))
 
         portfolio = Portfolio(
-            portfolioId=portfolio_json["portfolioId"],
+            portfolioId=json_response["portfolioId"],
             portfolioName=portfolio_json["portfolioName"],
             ownWallet=portfolio_json["ownWallet"],
             assets=assets
@@ -103,40 +103,6 @@ class CmcResponseParser:
     def pars_asset_transactions(transactions_json: dict)->list[Transaction]:
         list_of_transactions = [Transaction(**transaction) for transaction in transactions_json["data"]["list"]]
         return list_of_transactions
-
-
-def avg_buy_price_from_transactions(transactions: dict[dict])->float:
-    avg_buy_price = 0
-    coins = 0
-    value = 0
-    for transaction in reversed(transactions):
-        if transaction["transactionType"] == "buy":
-            coins = coins + transaction["amount"]
-            value = value + transaction["amount"] * transaction["price"]
-            avg_buy_price = value / coins
-        elif transaction["transactionType"] == "sell":
-            coins = coins - transaction["amount"]
-            value = avg_buy_price * coins
-    return avg_buy_price
-
-
-def fixed_profit_from_transactions(transactions: list[dict])->float:
-    avg_buy_price = 0
-    coins = 0
-    value = 0
-    fixed_profit = 0
-    for transaction in reversed(transactions):
-        if transaction["transactionType"] == "buy":
-            coins = coins + transaction["amount"]
-            value = value + transaction["amount"] * transaction["price"]
-            avg_buy_price = value / coins
-        elif transaction["transactionType"] == "sell":
-            coins = coins - transaction["amount"]
-            value = avg_buy_price * coins
-            fixed_profit = fixed_profit + (
-                transaction["amount"] * transaction["price"] - transaction["amount"] * avg_buy_price
-            )
-    return fixed_profit
 
 
 class PortfolioStorage(ABC):
@@ -170,6 +136,7 @@ class ExcelPortfolioStorage(PortfolioStorage):
                         "Asset Name": asset.name,
                         "Symbol": asset.symbol,
                         "Slag": asset.slug,
+                        "lastUpdated": asset.lastUpdated,
                         "Total Fee": asset.totalFee,
                         "Total Buy Spent": asset.totalBuySpent,
                         "Buy Avg Price": asset.buyAvgPrice,
