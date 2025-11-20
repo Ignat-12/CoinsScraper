@@ -76,7 +76,6 @@ class CmcResponseParser:
     @staticmethod
     def pars_list_of_portfolios(json_response: dict)->list[str]:
         portfolios = [portfolio["portfolioSourceId"] for portfolio in json_response["data"][1:]]
-        print(portfolios)
         return portfolios
 
     @staticmethod
