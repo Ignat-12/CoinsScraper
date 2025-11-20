@@ -1,11 +1,11 @@
 from abc import ABC, abstractmethod
 
+from pandas import ExcelWriter, DataFrame
+
 from cmc_requests import (
     CmcResponseParser,
     CmcRequestManager,
-    ExcelPortfolioStorage,
 )
-
 from models import Portfolio, Transaction
 
 
@@ -22,7 +22,7 @@ class PortfolioLoaderRepository(PortfolioRepository):
 
 class PortfolioSaverRepository(PortfolioRepository):
     @abstractmethod
-    def save_portfolio(self, portfolio: Portfolio): ...
+    def save(self, portfolios: list[Portfolio]): ...
 
 class CmcApiRepository(PortfolioLoaderRepository):
     def __init__(self, request_manager: CmcRequestManager, response_parser: CmcResponseParser):
@@ -44,3 +44,37 @@ class CmcApiRepository(PortfolioLoaderRepository):
     def _load_transaction(self, pid: str, cid: int)->list[Transaction]:
         resp = self.request_manager.get_asset_transactions(pid, cid)
         return self.parser.pars_asset_transactions(resp)
+
+
+class ExcelPortfolioRepository(PortfolioSaverRepository):
+    def __init__(self, file_name: str):
+        self.file_name = file_name
+
+    def save(self, portfolios: list[Portfolio]):
+        with ExcelWriter(self.file_name, engine="openpyxl", mode="w") as writer:
+            for portfolio in portfolios:
+                rows = []
+                for asset in portfolio.assets:
+                    rows.append({
+                        "Portfolio Name": portfolio.portfolioName,
+                        "Cryptocurrency ID": asset.cryptocurrencyId,
+                        "Amount": asset.amount,
+                        "Holdings Value": asset.cryptoHoldings,
+                        "PL %": asset.plPercentValue,
+                        "PL Value": asset.plValue,
+                        "Current Price": asset.currentPrice,
+                        "Yesterday Change Percent": asset.yesterdayChangePercent,
+                        "One Hour Change Percent": asset.oneHourChangePercent,
+                        "Seven Days Change Percent": asset.sevenDaysChangePercent,
+                        "Holdings Percent": asset.holdingsPercent,
+                        "Asset Name": asset.name,
+                        "Symbol": asset.symbol,
+                        "Slag": asset.slug,
+                        "lastUpdated": asset.lastUpdated,
+                        "Total Fee": asset.totalFee,
+                        "Total Buy Spent": asset.totalBuySpent,
+                        "Buy Avg Price": asset.buyAvgPrice,
+                        "Fixed Profit": asset.fixedProfit,
+                    })
+                df = DataFrame(rows)
+                df.to_excel(writer, sheet_name=portfolio.portfolioName[:30], index=False)
