@@ -3,8 +3,6 @@ from abc import ABC, abstractmethod
 from os import getenv, path
 
 from dotenv import load_dotenv
-from openpyxl import Workbook,load_workbook
-from pandas import ExcelWriter, DataFrame
 from requests import Session
 
 from models import Transaction, Asset, Portfolio
@@ -103,45 +101,3 @@ class CmcResponseParser:
     def pars_asset_transactions(transactions_json: dict)->list[Transaction]:
         list_of_transactions = [Transaction(**transaction) for transaction in transactions_json["data"]["list"]]
         return list_of_transactions
-
-
-class PortfolioStorage(ABC):
-    @abstractmethod
-    def save(self, portfolio: list[Portfolio]):
-        pass
-
-
-class ExcelPortfolioStorage(PortfolioStorage):
-    def __init__(self, file_name: str):
-        self.file_name = file_name
-        self.portfolio_wb = Workbook()
-
-    def save(self, portfolios: list[Portfolio]):
-        with ExcelWriter(self.file_name, engine="openpyxl", mode="w") as writer:
-            for portfolio in portfolios:
-                rows = []
-                for asset in portfolio.assets:
-                    rows.append({
-                        "Portfolio Name": portfolio.portfolioName,
-                        "Cryptocurrency ID": asset.cryptocurrencyId,
-                        "Amount": asset.amount,
-                        "Holdings Value": asset.cryptoHoldings,
-                        "PL %": asset.plPercentValue,
-                        "PL Value": asset.plValue,
-                        "Current Price": asset.currentPrice,
-                        "Yesterday Change Percent": asset.yesterdayChangePercent,
-                        "One Hour Change Percent": asset.oneHourChangePercent,
-                        "Seven Days Change Percent": asset.sevenDaysChangePercent,
-                        "Holdings Percent": asset.holdingsPercent,
-                        "Asset Name": asset.name,
-                        "Symbol": asset.symbol,
-                        "Slag": asset.slug,
-                        "lastUpdated": asset.lastUpdated,
-                        "Total Fee": asset.totalFee,
-                        "Total Buy Spent": asset.totalBuySpent,
-                        "Buy Avg Price": asset.buyAvgPrice,
-                        "Fixed Profit": asset.fixedProfit,
-                    })
-                df = DataFrame(rows)
-                df.to_excel(writer, sheet_name=portfolio.portfolioName[:30], index=False)
-
