@@ -1,22 +1,13 @@
 import json
-from abc import ABC, abstractmethod
-from os import getenv, path
+from os import getenv
 
 from dotenv import load_dotenv
 from requests import Session
 
-from models import Transaction, Asset, Portfolio
+from models import Asset, Portfolio, Transaction
 
 load_dotenv()
 
-class CmcRequest(ABC):
-    @abstractmethod
-    def send(self):
-        pass
-
-class CmcPortfoliosRequest(CmcRequest):
-    def __init__(self):
-        pass
 
 class CmcRequestManager:
     def __init__(self):
@@ -34,12 +25,12 @@ class CmcRequestManager:
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.session.close()
 
-    def get_list_of_portfolios(self)->dict:
+    def get_portfolio_ids(self)->dict:
         url = "https://api.coinmarketcap.com/asset/v4/portfolio/group/queryAll"
         payload = "{}"
         return self.session.post(url, payload).json()
 
-    def get_portfolio_assets(self, portfolio_id):
+    def get_portfolio(self, portfolio_id)->dict:
         url = "https://api.coinmarketcap.com/asset/v3/portfolio/query-summary"
         payload = json.dumps(
             {
@@ -56,7 +47,7 @@ class CmcRequestManager:
         portfolio["portfolioId"] = portfolio_id
         return portfolio
 
-    def get_asset_transactions(self, portfolio_id, cryptocurrency_id):
+    def get_asset_transactions(self, portfolio_id, cryptocurrency_id)->dict:
         url = "https://api.coinmarketcap.com/asset/v3/portfolio/queryTransactionsByCrypto"
         payload = json.dumps(
             {
@@ -74,12 +65,12 @@ class CmcRequestManager:
 
 class CmcResponseParser:
     @staticmethod
-    def pars_list_of_portfolios(json_response: dict)->list[str]:
-        portfolios = [portfolio["portfolioSourceId"] for portfolio in json_response["data"][1:]]
-        return portfolios
+    def pars_portfolio_ids(json_response: dict)->list[str]:
+        ids = [portfolio["portfolioSourceId"] for portfolio in json_response["data"][1:]]
+        return ids
 
     @staticmethod
-    def pars_portfolio_assets(json_response: dict)->Portfolio:
+    def pars_portfolio(json_response: dict)->Portfolio:
         portfolio_json = json_response["data"]["manualSummary"][0]
 
         assets = []
@@ -98,5 +89,5 @@ class CmcResponseParser:
 
     @staticmethod
     def pars_asset_transactions(transactions_json: dict)->list[Transaction]:
-        list_of_transactions = [Transaction(**transaction) for transaction in transactions_json["data"]["list"]]
-        return list_of_transactions
+        transactions = [Transaction(**transaction) for transaction in transactions_json["data"]["list"]]
+        return transactions
