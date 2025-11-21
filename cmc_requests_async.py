@@ -18,8 +18,8 @@ class CmcRequestManagerAsync:
         self.client = AsyncClient()
         self.client.headers.update(headers)
 
-    async def __aenter__(self):
-        return self.client
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        await self.client.aclose()
 
     async def get_portfolio_ids(self)->dict:
         url = "https://api.coinmarketcap.com/asset/v4/portfolio/group/queryAll"

@@ -1,8 +1,7 @@
-from application import Application
-
+from application_async import ApplicationAsync
 
 def main():
-    app = Application()
+    app = ApplicationAsync()
     app.run()
 
 

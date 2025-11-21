@@ -30,6 +30,11 @@ class CmcApiRepositoryAsync(PortfolioLoaderRepository):
         self.request_manager = request_manager_async
         self.parser = response_parser
 
+    async def __aenter__(self): ...
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        await self.request_manager.__aexit__(exc_type, exc_val, exc_tb)
+
     async def load_portfolio_ids(self) ->list[str]:
         ids_json = await self.request_manager.get_portfolio_ids()
         portfolio_ids = self.parser.pars_portfolio_ids(ids_json)
@@ -41,7 +46,7 @@ class CmcApiRepositoryAsync(PortfolioLoaderRepository):
 
         await gather(
             *(
-                self._load_transactions_for_asset(pid, portfolio.assets)
+                self._load_transactions_for_asset(pid, asset)
                 for asset in portfolio.assets
             )
         )
