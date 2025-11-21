@@ -1,6 +1,6 @@
 from cmc_requests import (
-    CmcResponseParser,
     CmcRequestManager,
+    CmcResponseParser,
 )
 from repository import (
     CmcApiRepository,

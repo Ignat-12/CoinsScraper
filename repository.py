@@ -1,10 +1,10 @@
 from abc import ABC, abstractmethod
 
-from pandas import ExcelWriter, DataFrame
+from pandas import DataFrame, ExcelWriter
 
 from cmc_requests import (
-    CmcResponseParser,
     CmcRequestManager,
+    CmcResponseParser,
 )
 from models import Portfolio, Transaction
 
@@ -30,13 +30,13 @@ class CmcApiRepository(PortfolioLoaderRepository):
         self.parser = response_parser
 
     def load_portfolio_ids(self) ->list[str]:
-        ids_json = self.request_manager.get_list_of_portfolios()
-        portfolio_ids = self.parser.pars_list_of_portfolios(ids_json)
+        ids_json = self.request_manager.get_portfolio_ids()
+        portfolio_ids = self.parser.pars_portfolio_ids(ids_json)
         return portfolio_ids
 
     def load_portfolio(self, pid: str)->Portfolio:
-        portfolio_json = self.request_manager.get_portfolio_assets(pid)
-        portfolio = self.parser.pars_portfolio_assets(portfolio_json)
+        portfolio_json = self.request_manager.get_portfolio(pid)
+        portfolio = self.parser.pars_portfolio(portfolio_json)
         for asset in portfolio.assets:
             asset.set_transactions(self._load_transaction(portfolio.portfolioId,asset.cryptocurrencyId))
         return  portfolio
