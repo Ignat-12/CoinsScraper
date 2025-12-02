@@ -1,3 +1,4 @@
+import time
 from os import getenv
 
 from dotenv import load_dotenv
@@ -16,10 +17,13 @@ load_dotenv()
 class CmcAuthCookiesManager:
     LOGIN_URL = "https://coinmarketcap.com"
     COOKIES_FILE_NAME = "cookies.txt"
-    CSS_SELECTOR_BUTTON_LOG_IN_MODAL = "button[data-test='Log In']"
+
+    CSS_SELECTOR_BUTTON_MENU = "use[href='#menu-icon']"
+    CSS_SELECTOR_BUTTON_LOG_IN_MODAL = "button[data-btnname='Log In']"
     CSS_SELECTOR_INPUT_EMAIL = "input[data-test='email-input']"
     CSS_SELECTOR_INPUT_PASSWORD = "input[data-test='password-input']"
     CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT = "button[data-test='login-btn']"
+
     EMAIL = getenv("CMC_EMAIL")
     PASSWORD = getenv("CMC_PASSWORD")
 
@@ -50,16 +54,22 @@ class CmcAuthCookiesManager:
 
     def _load_from_cmc(self) -> CookieJar:
         driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()))
+        driver.set_window_size(500,700)
         driver.get(self.LOGIN_URL)
 
-        # wait for loading button that open log in modal window
+        # wait for loading and then click button that open main menu
+        WebDriverWait(driver, 10).until(
+            EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_MENU))
+        )
+        driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_MENU).click()
+
+        # wait for loading and then click button that open log in modal window
         WebDriverWait(driver, 10).until(
             EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_MODAL))
         )
-        # open log in modal window
         driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_MODAL).click()
 
-        # wait for lading submit button
+        # wait for loading submit button
         WebDriverWait(driver, 10).until(
             EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT))
         )
