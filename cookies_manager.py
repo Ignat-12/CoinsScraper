@@ -53,41 +53,41 @@ class CmcAuthCookiesManager:
         file_jar.save(ignore_discard=True, ignore_expires=True)
 
     def _load_from_cmc(self) -> CookieJar:
-        driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()))
-        driver.set_window_size(500,700)
-        driver.get(self.LOGIN_URL)
+        with webdriver.Chrome(service=Service(ChromeDriverManager().install())) as driver:
+            driver.set_window_size(500,700)
+            driver.get(self.LOGIN_URL)
 
-        # wait for loading and then click button that open main menu
-        WebDriverWait(driver, 10).until(
-            EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_MENU))
-        )
-        driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_MENU).click()
+            # wait for loading and then click button that open main menu
+            WebDriverWait(driver, 10).until(
+                EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_MENU))
+            )
+            driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_MENU).click()
 
-        # wait for loading and then click button that open log in modal window
-        WebDriverWait(driver, 10).until(
-            EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_MODAL))
-        )
-        driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_MODAL).click()
+            # wait for loading and then click button that open log in modal window
+            WebDriverWait(driver, 10).until(
+                EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_MODAL))
+            )
+            driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_MODAL).click()
 
-        # wait for loading submit button
-        WebDriverWait(driver, 10).until(
-            EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT))
-        )
+            # wait for loading submit button
+            WebDriverWait(driver, 10).until(
+                EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT))
+            )
 
-        # filling in the email and password for submit, if .env file containing them
-        if self.EMAIL and self.PASSWORD:
-            driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_INPUT_EMAIL).send_keys(self.EMAIL)
-            driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_INPUT_PASSWORD).send_keys(self.PASSWORD)
-            driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT).click()
+            # filling in the email and password for submit, if .env file containing them
+            if self.EMAIL and self.PASSWORD:
+                driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_INPUT_EMAIL).send_keys(self.EMAIL)
+                driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_INPUT_PASSWORD).send_keys(self.PASSWORD)
+                driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT).click()
 
-        # wait for auth cookie
-        WebDriverWait(driver, 100).until(
-            lambda d: d.get_cookie("Authorization") is not None
-        )
+            # wait for auth cookie
+            WebDriverWait(driver, 100).until(
+                lambda d: d.get_cookie("Authorization") is not None
+            )
 
-        jar = RequestsCookieJar()
-        for cookie in driver.get_cookies():
-            jar.set(name=cookie["name"], value=cookie["value"], expires=cookie.get("expiry"))
+            jar = RequestsCookieJar()
+            for cookie in driver.get_cookies():
+                jar.set(name=cookie["name"], value=cookie["value"], expires=cookie.get("expiry"))
 
         return jar
 
