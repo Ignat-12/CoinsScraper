@@ -74,10 +74,11 @@ class CmcAuthCookiesManager:
             EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT))
         )
 
-        # fill email and password for submit
-        driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_INPUT_EMAIL).send_keys(self.EMAIL)
-        driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_INPUT_PASSWORD).send_keys(self.PASSWORD)
-        driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT).click()
+        # filling in the email and password for submit, if .env file containing them
+        if self.EMAIL and self.PASSWORD:
+            driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_INPUT_EMAIL).send_keys(self.EMAIL)
+            driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_INPUT_PASSWORD).send_keys(self.PASSWORD)
+            driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT).click()
 
         # wait for auth cookie
         WebDriverWait(driver, 100).until(
