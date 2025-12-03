@@ -1,15 +1,14 @@
-import time
 from os import getenv
 
 from dotenv import load_dotenv
 from http.cookiejar import CookieJar, MozillaCookieJar
+from requests.cookies import create_cookie
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 from webdriver_manager.chrome import ChromeDriverManager
-from requests.cookies import RequestsCookieJar
 
 load_dotenv()
 
@@ -28,31 +27,26 @@ class CmcAuthCookiesManager:
     PASSWORD = getenv("CMC_PASSWORD")
 
     def __init__(self):
-        self._cookies = RequestsCookieJar()
-        self._cookies.update(self._load())
+        self._cookies = MozillaCookieJar(self.COOKIES_FILE_NAME)
+        self._load()
 
     @property
     def cookies(self)->CookieJar:
-        if self._is_auth_token_expired():
-            self._cookies = self._load_from_cmc()
+        if self._is_auth_token_invalid():
+            self._load_from_cmc()
         return self._cookies
 
-    def _load(self)->CookieJar:
-        jar = MozillaCookieJar(self.COOKIES_FILE_NAME)
+    def _load(self):
         try:
-            jar.load()
+            self._cookies.load()
         except FileNotFoundError:
-            jar = self._load_from_cmc()
-            self._save_to_file(jar)
-        return jar
+            self._load_from_cmc()
 
-    def _save_to_file(self, jar: CookieJar):
-        file_jar = MozillaCookieJar(self.COOKIES_FILE_NAME)
-        for cookie in jar:
-            file_jar.set_cookie(cookie)
-        file_jar.save(ignore_discard=True, ignore_expires=True)
+    # def _save_to_file(self):
+    #     self._cookies.save(ignore_discard=True, ignore_expires=True)
 
-    def _load_from_cmc(self) -> CookieJar:
+    def _load_from_cmc(self):
+        self._cookies.clear()
         with webdriver.Chrome(service=Service(ChromeDriverManager().install())) as driver:
             driver.set_window_size(500,700)
             driver.get(self.LOGIN_URL)
@@ -84,16 +78,21 @@ class CmcAuthCookiesManager:
             WebDriverWait(driver, 100).until(
                 lambda d: d.get_cookie("Authorization") is not None
             )
+            selenium_cookies_to_mozilla_cookie_jar(driver.get_cookies(), self._cookies)
+        self._cookies.save(ignore_discard=True)
 
-            jar = RequestsCookieJar()
-            for cookie in driver.get_cookies():
-                jar.set(name=cookie["name"], value=cookie["value"], expires=cookie.get("expiry"))
-
-        return jar
-
-    def _is_auth_token_expired(self) -> bool:
-        expired = False
+    def _is_auth_token_invalid(self) -> bool:
         for cookie in self._cookies:
-            if cookie.name == "Authorization" and cookie.is_expired():
-                expired = True
-        return expired
+            if cookie.name == "Authorization":
+                return cookie.is_expired()
+        return False
+
+def selenium_cookies_to_mozilla_cookie_jar(selenium_jar: list[dict], mozilla_jar: MozillaCookieJar):
+    for cookie in selenium_jar:
+        mozilla_jar.set_cookie(
+            create_cookie(
+                name=cookie["name"],
+                value=cookie["value"],
+                expires=cookie.get("expiry"),
+            )
+        )
