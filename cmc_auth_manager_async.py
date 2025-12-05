@@ -1,7 +1,5 @@
-from os import getenv
-
-from dotenv import load_dotenv
 from http.cookiejar import CookieJar, MozillaCookieJar
+from httpx import AsyncClient
 from requests.cookies import create_cookie
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
@@ -10,12 +8,13 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
 from webdriver_manager.chrome import ChromeDriverManager
 
-load_dotenv()
 
-
-class CmcAuthCookiesManager:
+class CmcAuthManagerAsync:
     LOGIN_URL = "https://coinmarketcap.com"
+    TEST_URL = "https://api.coinmarketcap.com/asset/v4/portfolio/group/queryAll"
     COOKIES_FILE_NAME = "cookies.txt"
+    AUTH_COOKIE_NAME = "Authorization"
+
 
     CSS_SELECTOR_BUTTON_MENU = "use[href='#menu-icon']"
     CSS_SELECTOR_BUTTON_LOG_IN_MODAL = "button[data-btnname='Log In']"
@@ -23,32 +22,36 @@ class CmcAuthCookiesManager:
     CSS_SELECTOR_INPUT_PASSWORD = "input[data-test='password-input']"
     CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT = "button[data-test='login-btn']"
 
-    EMAIL = getenv("CMC_EMAIL")
-    PASSWORD = getenv("CMC_PASSWORD")
-
     def __init__(self):
-        self._cookies = MozillaCookieJar(self.COOKIES_FILE_NAME)
-        self._load()
+        self.client = AsyncClient()
+        headers = {
+            "platform": "web",
+            "Content-Type": "application/json",
+        }
+        self.client.headers.update(headers)
 
-    @property
-    def cookies(self)->CookieJar:
-        if self._is_auth_token_invalid():
-            self._load_from_cmc()
-        return self._cookies
-
-    def _load(self):
+    async def login(self, email: str, password: str)->AsyncClient():
         try:
-            self._cookies.load()
-        except FileNotFoundError:
-            self._load_from_cmc()
+            self._auth_from_file()
+        except (FileNotFoundError, KeyError):
+            self._auth_from_cmc(email, password)
+            self._save_auth_cookies_to_file()
+        if not await self._isValid():
+            raise PermissionError("Invalid or expired authentication cookie")
+        return self.client
 
-    # def _save_to_file(self):
-    #     self._cookies.save(ignore_discard=True, ignore_expires=True)
+    def _auth_from_file(self):
+        jar = MozillaCookieJar(self.COOKIES_FILE_NAME)
+        jar.load()
+        for cookie in jar:
+            if cookie.name == self.AUTH_COOKIE_NAME:
+                self.client.cookies.update(jar)
+                return
+        raise KeyError(f"Cookie '{self.AUTH_COOKIE_NAME}' not found")
 
-    def _load_from_cmc(self):
-        self._cookies.clear()
+    def _auth_from_cmc(self, email: str, password: str):
         with webdriver.Chrome(service=Service(ChromeDriverManager().install())) as driver:
-            driver.set_window_size(500,700)
+            driver.set_window_size(500, 700)
             driver.get(self.LOGIN_URL)
 
             # wait for loading and then click button that open main menu
@@ -69,30 +72,42 @@ class CmcAuthCookiesManager:
             )
 
             # filling in the email and password for submit, if .env file containing them
-            if self.EMAIL and self.PASSWORD:
-                driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_INPUT_EMAIL).send_keys(self.EMAIL)
-                driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_INPUT_PASSWORD).send_keys(self.PASSWORD)
+            if email and password:
+                driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_INPUT_EMAIL).send_keys(email)
+                driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_INPUT_PASSWORD).send_keys(password)
                 driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT).click()
 
             # wait for auth cookie
             WebDriverWait(driver, 100).until(
                 lambda d: d.get_cookie("Authorization") is not None
             )
-            selenium_cookies_to_mozilla_cookie_jar(driver.get_cookies(), self._cookies)
-        self._cookies.save(ignore_discard=True)
 
-    def _is_auth_token_invalid(self) -> bool:
-        for cookie in self._cookies:
-            if cookie.name == "Authorization":
-                return cookie.is_expired()
-        return False
+            self.client.cookies.update(selenium_cookies_to_mozilla_cookie_jar(driver.get_cookies()))
 
-def selenium_cookies_to_mozilla_cookie_jar(selenium_jar: list[dict], mozilla_jar: MozillaCookieJar):
+    def _save_auth_cookies_to_file(self):
+        jar = MozillaCookieJar(self.COOKIES_FILE_NAME)
+        for cookie in self.client.cookies.jar:
+            jar.set_cookie(cookie)
+        jar.save(ignore_discard=True, ignore_expires=True)
+
+    async def _isValid(self)->bool:
+        payload = {}
+        resp = await self.client.post(self.TEST_URL, json=payload)
+        if resp.status_code != 200:
+            return False
+        return True
+
+
+
+
+def selenium_cookies_to_mozilla_cookie_jar(selenium_jar: list[dict])->CookieJar:
+    jar = CookieJar()
     for cookie in selenium_jar:
-        mozilla_jar.set_cookie(
+        jar.set_cookie(
             create_cookie(
                 name=cookie["name"],
                 value=cookie["value"],
                 expires=cookie.get("expiry"),
             )
         )
+    return jar

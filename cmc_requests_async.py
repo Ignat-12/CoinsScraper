@@ -1,24 +1,11 @@
-
-
-from httpx import AsyncClient
-
-from cookies_manager import CmcAuthCookiesManager
 from models import Asset, Portfolio, Transaction
 
 
-
-
 class CmcRequestManagerAsync:
-    def __init__(self):
-        headers = {
-            "platform": "web",
-            "Content-Type": "application/json",
-        }
-        self.cookies_manager = CmcAuthCookiesManager()
-        self.client = AsyncClient()
-        self.client.headers.update(headers)
-        self.client.cookies.update(self.cookies_manager.cookies)
+    def __init__(self, client):
+        self.client = client
 
+    async def __aenter__(self):...
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         await self.client.aclose()

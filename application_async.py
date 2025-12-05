@@ -1,5 +1,9 @@
 import asyncio
+from os import getenv
 
+from dotenv import load_dotenv
+
+from cmc_auth_manager_async import CmcAuthManagerAsync
 from cmc_requests_async import (
     CmcRequestManagerAsync,
     CmcResponseParser,
@@ -9,29 +13,35 @@ from repository_async import (
     ExcelPortfolioRepository,
 )
 
+load_dotenv()
 
 class ApplicationAsync:
     def __init__(self):
-        self.loader = CmcApiRepositoryAsync(
-            request_manager_async=CmcRequestManagerAsync(),
-            response_parser=CmcResponseParser()
-        )
-
         self.saver = ExcelPortfolioRepository("My coins.xlsx")
 
     def run (self):
         asyncio.run(self._run_async())
 
     async def _run_async(self):
-        async with self.loader as _:
+        email = getenv("CMC_EMAIL")
+        password = getenv("CMC_PASSWORD")
+        auth_manager = CmcAuthManagerAsync()
+        client = await auth_manager.login(email, password)
+
+        loader = CmcApiRepositoryAsync(
+            request_manager_async=CmcRequestManagerAsync(client),
+            response_parser = CmcResponseParser()
+        )
+
+        async with loader as _:
             print("Loading portfolio ids...")
-            pids = await self.loader.load_portfolio_ids()
+            pids = await loader.load_portfolio_ids()
 
             print(f"Found {len(pids)} portfolios")
 
             portfolios = await asyncio.gather(
                 *(
-                    self.loader.load_portfolio(pid)
+                    loader.load_portfolio(pid)
                     for pid in pids
                 )
             )
