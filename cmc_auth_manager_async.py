@@ -1,5 +1,5 @@
 from http.cookiejar import CookieJar, MozillaCookieJar
-from httpx import AsyncClient
+from httpx import AsyncClient, Cookies
 from requests.cookies import create_cookie
 from selenium import webdriver
 from selenium.common.exceptions import TimeoutException
@@ -29,36 +29,36 @@ class CmcAuthManagerAsync:
 
     async def login(self, email: str, password: str, client: AsyncClient()) -> bool:
         client.headers.update(self.HEADER)
-        valid = await self._auth_from_file(client)
-        if not valid:
-            valid = await self._auth_from_cmc(email, password, client)
-            if not valid:
+        is_valid = await self._auth_from_file(client)
+        if not is_valid:
+            is_valid = await self._auth_from_cmc(email, password, client)
+            if not is_valid:
                 return False
         return True
 
     async def _auth_from_file(self, client: AsyncClient)->bool:
-        loaded = self._load_cookies_from_file(client)
-        if loaded:
+        is_loaded = self._load_cookies_from_file(client)
+        if is_loaded:
             return await self._is_valid(client)
         else:
-            return loaded
+            return is_loaded
 
     def _load_cookies_from_file(self, client: AsyncClient)->bool:
         jar = MozillaCookieJar(self.COOKIES_FILE_NAME)
         try:
-            jar.load()
+            jar.load(ignore_discard=True, ignore_expires=True)
         except FileNotFoundError:
             return False
         client.cookies.update(jar)
         return True
 
     async def _auth_from_cmc(self, email: str, password: str, client: AsyncClient)->bool:
-        loaded = self._load_cookies_from_cmc(email,password, client)
-        if loaded:
-            valid = await self._is_valid(client)
-            if valid:
+        is_loaded = self._load_cookies_from_cmc(email,password, client)
+        if is_loaded:
+            is_valid = await self._is_valid(client)
+            if is_valid:
                 self._save_auth_cookies_to_file(client)
-            return valid
+            return is_valid
         else:
             return False
 
@@ -95,7 +95,7 @@ class CmcAuthManagerAsync:
                     lambda d: d.get_cookie(self.AUTH_COOKIE_NAME) is not None
                 )
 
-                client.cookies.update(selenium_cookies_to_mozilla_cookie_jar(driver.get_cookies()))
+                client.cookies.update(selenium_cookies_to_httpx_cookies(driver.get_cookies()))
             except TimeoutException as e:
                 print("Some element not founded or internet is bad:")
                 print(e.msg)
@@ -117,14 +117,11 @@ class CmcAuthManagerAsync:
         return True
 
 
-def selenium_cookies_to_mozilla_cookie_jar(selenium_jar: list[dict]) -> CookieJar:
-    jar = CookieJar()
-    for cookie in selenium_jar:
-        jar.set_cookie(
-            create_cookie(
-                name=cookie["name"],
-                value=cookie["value"],
-                expires=cookie.get("expiry"),
-            )
+def selenium_cookies_to_httpx_cookies(selenium_cookies: list[dict]) -> Cookies:
+    cookies = Cookies()
+    for cookie in selenium_cookies:
+        cookies.set(
+            name=cookie["name"],
+            value=cookie["value"],
         )
-    return jar
+    return cookies

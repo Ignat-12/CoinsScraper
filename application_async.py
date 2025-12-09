@@ -1,4 +1,5 @@
 import asyncio
+import sys
 from os import getenv
 
 from dotenv import load_dotenv
@@ -31,6 +32,7 @@ class ApplicationAsync:
             is_authorized = await auth_manager.login(email, password, client)
             if not is_authorized:
                 print("Authorization error!")
+                sys.exit(1)
             loader = CmcApiRepositoryAsync(
                 request_manager_async=CmcRequestManagerAsync(client),
                 response_parser = CmcResponseParser()
