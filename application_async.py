@@ -2,6 +2,7 @@ import asyncio
 from os import getenv
 
 from dotenv import load_dotenv
+from httpx import AsyncClient
 
 from cmc_auth_manager_async import CmcAuthManagerAsync
 from cmc_requests_async import (
@@ -26,14 +27,16 @@ class ApplicationAsync:
         email = getenv("CMC_EMAIL")
         password = getenv("CMC_PASSWORD")
         auth_manager = CmcAuthManagerAsync()
-        client = await auth_manager.login(email, password)
+        async with AsyncClient() as client:
+            is_authorized = await auth_manager.login(email, password, client)
+            if not is_authorized:
+                print("Authorization error!")
+            loader = CmcApiRepositoryAsync(
+                request_manager_async=CmcRequestManagerAsync(client),
+                response_parser = CmcResponseParser()
+            )
 
-        loader = CmcApiRepositoryAsync(
-            request_manager_async=CmcRequestManagerAsync(client),
-            response_parser = CmcResponseParser()
-        )
 
-        async with loader as _:
             print("Loading portfolio ids...")
             pids = await loader.load_portfolio_ids()
 
