@@ -1,30 +1,19 @@
-from os import getenv
-
-from dotenv import load_dotenv
-from httpx import AsyncClient
-
 from models import Asset, Portfolio, Transaction
-
-load_dotenv()
 
 
 class CmcRequestManagerAsync:
-    def __init__(self):
-        headers = {
-            "platform": "web",
-            "Cookie": getenv("CMC_COOKIES"),
-            "Content-Type": "application/json",
-        }
-        self.client = AsyncClient()
-        self.client.headers.update(headers)
-
-    async def __aexit__(self, exc_type, exc_val, exc_tb):
-        await self.client.aclose()
+    def __init__(self, client):
+        self.client = client
 
     async def get_portfolio_ids(self)->dict:
         url = "https://api.coinmarketcap.com/asset/v4/portfolio/group/queryAll"
         payload = {}
-        return (await self.client.post(url, json=payload)).json()
+        resp = await self.client.post(url, json=payload)
+        if resp.status_code != 200:
+            raise RuntimeError(
+                f"CMC get portfolio ids request failed with status {resp.status_code}: {resp.text}"
+            )
+        return resp.json()
 
     async def get_portfolio(self, portfolio_id)->dict:
         url = "https://api.coinmarketcap.com/asset/v3/portfolio/query-summary"
@@ -37,7 +26,13 @@ class CmcRequestManagerAsync:
                 "pageSize": 1000,
         }
 
-        portfolio = (await self.client.post(url, json=payload)).json()
+        resp = await self.client.post(url, json=payload)
+        if resp.status_code != 200:
+            raise RuntimeError(
+                f"CMC get portfolio request failed with status {resp.status_code}: {resp.text}"
+            )
+
+        portfolio = resp.json()
         portfolio["portfolioId"] = portfolio_id
         return portfolio
 
@@ -52,7 +47,13 @@ class CmcRequestManagerAsync:
                 "pageSize": 1000,
         }
 
-        return (await self.client.post(url, json=payload)).json()
+        resp = await self.client.post(url, json=payload)
+        if resp.status_code != 200:
+            raise RuntimeError(
+                f"CMC get asset transactions request failed with status {resp.status_code}: {resp.text}"
+            )
+
+        return resp.json()
 
 
 class CmcResponseParser:
