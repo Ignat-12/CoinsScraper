@@ -7,7 +7,7 @@ from cmc_requests_async import (
     CmcRequestManagerAsync,
     CmcResponseParser,
 )
-from models import Asset, Portfolio, Transaction
+from models import Asset, Portfolio
 
 
 class PortfolioRepository(ABC):
