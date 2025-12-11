@@ -68,19 +68,41 @@ class CmcResponseParser:
 
         assets = []
         for asset in portfolio_json["list"]:
-            # delete buyAvgPrice because CMC don`t use sell transaction on calculation
-            del asset["buyAvgPrice"]
-            assets.append(Asset(**asset))
+            assets.append(Asset(
+                cryptocurrency_id=asset["cryptocurrencyId"],
+                amount=asset["amount"],
+                crypto_holdings=asset["cryptoHoldings"],
+                pl_percent_value=asset["plPercentValue"],
+                pl_value=asset["plValue"],
+                current_price=asset["currentPrice"],
+                yesterday_change_percent=asset["yesterdayChangePercent"],
+                one_hour_change_percent=asset["oneHourChangePercent"],
+                seven_days_change_percent=asset["sevenDaysChangePercent"],
+                holdings_percent=asset["holdingsPercent"],
+                name=asset["name"],
+                symbol=asset["symbol"],
+                slug=asset["slug"],
+                last_updated=asset["lastUpdated"],
+                total_fee=asset["totalFee"],
+                total_buy_spent=asset["totalBuySpent"],
+            ))
 
         portfolio = Portfolio(
-            portfolioId=json_response["portfolioId"],
-            portfolioName=portfolio_json["portfolioName"],
-            ownWallet=portfolio_json["ownWallet"],
+            portfolio_id=json_response["portfolioId"],
+            portfolio_name=portfolio_json["portfolioName"],
+            own_wallet=portfolio_json["ownWallet"],
             assets=assets
         )
         return portfolio
 
     @staticmethod
     def pars_asset_transactions(transactions_json: dict)->list[Transaction]:
-        transactions = [Transaction(**transaction) for transaction in transactions_json["data"]["list"]]
+        transactions = [
+            Transaction(
+                transaction_type=transaction["transactionType"],
+                price=transaction["price"],
+                amount=transaction["amount"],
+            )
+            for transaction in transactions_json["data"]["list"]
+        ]
         return transactions

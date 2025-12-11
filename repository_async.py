@@ -48,7 +48,7 @@ class CmcApiRepositoryAsync(PortfolioLoaderRepository):
         return  portfolio
 
     async def _load_transactions_for_asset(self, pid: str, asset: Asset):
-        resp = await self.request_manager.get_asset_transactions(pid, asset.cryptocurrencyId)
+        resp = await self.request_manager.get_asset_transactions(pid, asset.cryptocurrency_id)
         asset.set_transactions(self.parser.pars_asset_transactions(resp))
 
 
@@ -62,25 +62,25 @@ class ExcelPortfolioRepository(PortfolioSaverRepository):
                 rows = []
                 for asset in portfolio.assets:
                     rows.append({
-                        "Portfolio Name": portfolio.portfolioName,
-                        "Cryptocurrency ID": asset.cryptocurrencyId,
+                        "Portfolio Name": portfolio.portfolio_name,
+                        "Cryptocurrency ID": asset.cryptocurrency_id,
                         "Amount": asset.amount,
-                        "Holdings Value": asset.cryptoHoldings,
-                        "PL %": asset.plPercentValue,
-                        "PL Value": asset.plValue,
-                        "Current Price": asset.currentPrice,
-                        "Yesterday Change Percent": asset.yesterdayChangePercent,
-                        "One Hour Change Percent": asset.oneHourChangePercent,
-                        "Seven Days Change Percent": asset.sevenDaysChangePercent,
-                        "Holdings Percent": asset.holdingsPercent,
+                        "Holdings Value": asset.crypto_holdings,
+                        "PL %": asset.pl_percent_value,
+                        "PL Value": asset.pl_value,
+                        "Current Price": asset.current_price,
+                        "Yesterday Change Percent": asset.yesterday_change_percent,
+                        "One Hour Change Percent": asset.one_hour_change_percent,
+                        "Seven Days Change Percent": asset.seven_days_change_percent,
+                        "Holdings Percent": asset.holdings_percent,
                         "Asset Name": asset.name,
                         "Symbol": asset.symbol,
                         "Slag": asset.slug,
-                        "lastUpdated": asset.lastUpdated,
-                        "Total Fee": asset.totalFee,
-                        "Total Buy Spent": asset.totalBuySpent,
-                        "Buy Avg Price": asset.buyAvgPrice,
-                        "Fixed Profit": asset.fixedProfit,
+                        "lastUpdated": asset.last_updated,
+                        "Total Fee": asset.total_fee,
+                        "Total Buy Spent": asset.total_buy_spent,
+                        "Buy Avg Price": asset.avg_buy_price,
+                        "Fixed Profit": asset.fixed_profit,
                     })
                 df = DataFrame(rows)
-                df.to_excel(writer, sheet_name=portfolio.portfolioName[:30], index=False)
+                df.to_excel(writer, sheet_name=portfolio.portfolio_name[:30], index=False)
