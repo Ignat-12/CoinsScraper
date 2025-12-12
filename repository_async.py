@@ -10,18 +10,19 @@ from cmc_requests_async import (
 from models import Asset, Portfolio
 
 
-class PortfolioRepository(ABC):
-    pass
 
-
-class PortfolioLoaderRepository(PortfolioRepository):
+class PortfolioLoaderRepository(ABC):
     @abstractmethod
     def load_portfolio_ids(self)->list[str]: ...
+
     @abstractmethod
     def load_portfolio(self, pid: str)->Portfolio: ...
 
+    @abstractmethod
+    def load_portfolios(self)->list[Portfolio]: ...
 
-class PortfolioSaverRepository(PortfolioRepository):
+
+class PortfolioSaverRepository(ABC):
     @abstractmethod
     def save(self, portfolios: list[Portfolio]): ...
 
@@ -50,6 +51,17 @@ class CmcApiRepositoryAsync(PortfolioLoaderRepository):
     async def _load_transactions_for_asset(self, pid: str, asset: Asset):
         resp = await self.request_manager.get_asset_transactions(pid, asset.cryptocurrency_id)
         asset.set_transactions(self.parser.pars_asset_transactions(resp))
+
+    async def load_portfolios(self) ->list[Portfolio]:
+        pids = await self.load_portfolio_ids()
+
+        portfolios = await gather(
+            *(
+                self.load_portfolio(pid)
+                for pid in pids
+            )
+        )
+        return portfolios
 
 
 class ExcelPortfolioRepository(PortfolioSaverRepository):
