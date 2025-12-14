@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 
 
@@ -29,6 +30,11 @@ class Asset:
     _avg_buy_price: float | None = None
     _fixed_profit: float | None = None
     transactions: list[Transaction] | None = None
+
+    def __init__(self, *args, **kwargs):
+        for key, value in kwargs.items():
+            name = re.sub(r'(?<!^)(?=[A-Z])', '_', key).lower()
+            setattr(self, name, value)
 
     def set_transactions(self, transactions: list[Transaction]):
         self.transactions = transactions

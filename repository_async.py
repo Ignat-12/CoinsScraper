@@ -10,7 +10,6 @@ from cmc_requests_async import (
 from models import Asset, Portfolio
 
 
-
 class PortfolioLoaderRepository(ABC):
     @abstractmethod
     def load_portfolio_ids(self)->list[str]: ...

@@ -27,21 +27,18 @@ class CmcAuthManagerAsync:
     CSS_SELECTOR_INPUT_PASSWORD = "input[data-test='password-input']"
     CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT = "button[data-test='login-btn']"
 
-    async def login(self, email: str, password: str, client: AsyncClient()) -> bool:
+    async def login(self, email: str, password: str, client: AsyncClient) -> bool:
         client.headers.update(self.HEADER)
         is_valid = await self._auth_from_file(client)
         if not is_valid:
             is_valid = await self._auth_from_cmc(email, password, client)
-            if not is_valid:
-                return False
-        return True
+        return is_valid
 
     async def _auth_from_file(self, client: AsyncClient)->bool:
         is_loaded = self._load_cookies_from_file(client)
         if is_loaded:
             return await self._is_valid(client)
-        else:
-            return is_loaded
+        return is_loaded
 
     def _load_cookies_from_file(self, client: AsyncClient)->bool:
         jar = MozillaCookieJar(self.COOKIES_FILE_NAME)
@@ -59,8 +56,7 @@ class CmcAuthManagerAsync:
             if is_valid:
                 self._save_auth_cookies_to_file(client)
             return is_valid
-        else:
-            return False
+        return False
 
     def _load_cookies_from_cmc(self, email: str, password: str, client: AsyncClient)->bool:
         with webdriver.Chrome(service=Service(ChromeDriverManager().install())) as driver:
