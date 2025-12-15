@@ -27,30 +27,20 @@ class ApplicationAsync:
     async def _run_async(self):
         email = getenv("CMC_EMAIL")
         password = getenv("CMC_PASSWORD")
-        auth_manager = CmcAuthManagerAsync()
         async with AsyncClient() as client:
+            auth_manager = CmcAuthManagerAsync()
             is_authorized = await auth_manager.login(email, password, client)
             if not is_authorized:
                 print("Authorization error!")
                 sys.exit(1)
+
             loader = CmcApiRepositoryAsync(
                 request_manager_async=CmcRequestManagerAsync(client),
                 response_parser = CmcResponseParser()
             )
 
-
-            print("Loading portfolio ids...")
-            pids = await loader.load_portfolio_ids()
-
-            print(f"Found {len(pids)} portfolios")
-
-            portfolios = await asyncio.gather(
-                *(
-                    loader.load_portfolio(pid)
-                    for pid in pids
-                )
-            )
-
+            print("Loading portfolios...")
+            portfolios = await loader.load_portfolios()
         print("Saving to Excel...")
         self.saver.save(portfolios)
 

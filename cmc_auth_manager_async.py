@@ -1,11 +1,11 @@
-from http.cookiejar import CookieJar, MozillaCookieJar
+from http.cookiejar import MozillaCookieJar
+
 from httpx import AsyncClient, Cookies
-from requests.cookies import create_cookie
 from selenium import webdriver
 from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.expected_conditions import element_to_be_clickable
 from selenium.webdriver.support.ui import WebDriverWait
 from webdriver_manager.chrome import ChromeDriverManager
 
@@ -27,21 +27,18 @@ class CmcAuthManagerAsync:
     CSS_SELECTOR_INPUT_PASSWORD = "input[data-test='password-input']"
     CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT = "button[data-test='login-btn']"
 
-    async def login(self, email: str, password: str, client: AsyncClient()) -> bool:
+    async def login(self, email: str, password: str, client: AsyncClient) -> bool:
         client.headers.update(self.HEADER)
         is_valid = await self._auth_from_file(client)
         if not is_valid:
             is_valid = await self._auth_from_cmc(email, password, client)
-            if not is_valid:
-                return False
-        return True
+        return is_valid
 
     async def _auth_from_file(self, client: AsyncClient)->bool:
         is_loaded = self._load_cookies_from_file(client)
         if is_loaded:
             return await self._is_valid(client)
-        else:
-            return is_loaded
+        return is_loaded
 
     def _load_cookies_from_file(self, client: AsyncClient)->bool:
         jar = MozillaCookieJar(self.COOKIES_FILE_NAME)
@@ -59,8 +56,7 @@ class CmcAuthManagerAsync:
             if is_valid:
                 self._save_auth_cookies_to_file(client)
             return is_valid
-        else:
-            return False
+        return False
 
     def _load_cookies_from_cmc(self, email: str, password: str, client: AsyncClient)->bool:
         with webdriver.Chrome(service=Service(ChromeDriverManager().install())) as driver:
@@ -69,19 +65,19 @@ class CmcAuthManagerAsync:
             try:
                 # wait for loading and then click button that open main menu
                 WebDriverWait(driver, 10).until(
-                    EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_MENU))
+                    element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_MENU))
                 )
                 driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_MENU).click()
 
                 # wait for loading and then click button that open log in modal window
                 WebDriverWait(driver, 10).until(
-                    EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_MODAL))
+                    element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_MODAL))
                 )
                 driver.find_element(By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_MODAL).click()
 
                 # wait for loading submit button
                 WebDriverWait(driver, 10).until(
-                    EC.element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT))
+                    element_to_be_clickable((By.CSS_SELECTOR, self.CSS_SELECTOR_BUTTON_LOG_IN_SUBMIT))
                 )
 
                 # filling in the email and password for submit, if .env file containing them
@@ -101,7 +97,6 @@ class CmcAuthManagerAsync:
                 print(e.msg)
                 return False
             return True
-
 
     def _save_auth_cookies_to_file(self, client: AsyncClient):
         jar = MozillaCookieJar(self.COOKIES_FILE_NAME)
