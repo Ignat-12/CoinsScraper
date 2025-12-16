@@ -3,6 +3,7 @@
 CoinsScraper is an asynchronous Python application that extract data from your crypto portfolio on
 **CoinMarketCap.com**, recalculates key metrics with using this approach that yield more analytically
 meaningful results and export to an **Excel file**.
+
 ---
 
 ## ❓ What is the problem with CoinMarketCap’s Portfolio?
@@ -40,18 +41,15 @@ However, when sell transactions occur, they are not taken into account, which af
 2. **Load Portfolios**
    - Fetches all portfolio IDs from CoinMarketCap
    - Loads each portfolio asynchronously
+     - For every asset in a portfolio loads full transaction history asynchronously
 
-3. **Load Assets & Transactions**
-   - For every asset in a portfolio:
-     - downloads full asset data
-     - downloads full transaction history
-
-4. **Recalculate Metrics**
+3. **Recalculate Metrics**
    - Average Buy Price (buy + sell transaction)
    - Fixed Profit (buy + sell transaction)
 
-5. **Export to Excel**
-   The results for each portfolio (including recalculated **Average Buy Price** and **Fixed Profit** for each coin) are saved into separate sheets
+4. **Export to Excel**
+   The results for each portfolio (including recalculated **Average Buy Price** and **Fixed Profit** for each coin)
+   are saved into separate sheets
    in an Excel file
 
 ---
@@ -129,6 +127,8 @@ If cookies are missing or expired:
 ```bash
 pip install -r requirements.txt
 ```
+> In order for the program to work, you also need 
+> the [Chrome browser](https://www.google.com/intl/en/chrome/) installed.
 
 ### 2️⃣ Create `.env` file (optional)
 
@@ -136,8 +136,10 @@ pip install -r requirements.txt
 CMC_EMAIL=your_email@example.com
 CMC_PASSWORD=your_password
 ```
-
-> Credentials are only needed on the **first run** or if cookies expire.
+> - .env file is optional, so if you don`t create it, the program opens the CoinMarketCap login page, where you
+> need manually enters email and password
+> 
+> - Credentials are only needed on the **first run** or if cookies expire.
 
 ### 3️⃣ Run application
 
@@ -154,7 +156,7 @@ After successful execution, CoinsScraper generates an Excel report `My coins.xls
 
 ### Structure of `My coins.xlsx`
 
-- **One sheet per portfolio**
+- One sheet per portfolio
 - Sheet name equals the portfolio name (trimmed to Excel limits)
 
 ### Columns include
@@ -169,16 +171,62 @@ For each asset in the portfolio:
 - Profit / Loss (value and percentage)
 - Short-term and long-term price change metrics
 
-
-
-
 ---
 
 ## 🚧 Limitations
 
-- Uses **unofficial CoinMarketCap endpoints** (may break if API changes)
+- CoinsScraper uses **unofficial CoinMarketCap endpoints** (may break if API changes)
 - Requires Selenium and Chrome browser
 - Read‑only access (no portfolio modifications)
 
 ---
+
+## 🚀 Future Roadmap
+
+CoinsScraper is actively evolving and designed with future extensibility in mind. Planned improvements include:
+
+### 📦 Portfolio Snapshots & Historical Data
+
+- Persisting **portfolio snapshots in a database** on each run
+- Storing historical portfolio states for long-term tracking
+- Exporting historical data:
+  - first to Excel
+  - later directly to a user interface
+
+This will allow users to analyze **portfolio dynamics over time**, not just the current state.
+
+---
+
+### 🌐 Web Application
+
+- Backend service (API-first architecture)
+- Web-based frontend
+- Responsive UI optimized for:
+  - desktop browsers
+  - mobile devices
+
+The goal is to make portfolio analytics accessible **from anywhere**, without running scripts locally.
+
+---
+
+### 📊 UI-based Data Visualization
+
+- Displaying portfolio tables directly in the web interface
+- Replacing Excel-only output with interactive tables
+- Laying the groundwork for:
+  - filters
+  - sorting
+  - visual analytics (charts, trends)
+
+---
+
+These improvements will transform CoinsScraper from a standalone script into a full-featured portfolio
+analytics platform.
+
+---
+
+## 📜 Disclaimer
+
+This project is **not affiliated with CoinMarketCap**. Use it at your own risk.
+
 
